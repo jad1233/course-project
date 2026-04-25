@@ -1,131 +1,110 @@
-## **Описание проекта**
+# Course Project — Microservices Architecture
 
-Этот проект представляет собой мульти-модульный монорепозиторий, в котором собраны сервисы, используемые в лабораторных работах.
+## Описание проекта
 
-Модуль `user-service` представляет собой **REST API** для управления пользователями. 
-Реализованы **CRUD операции** (создание, чтение, обновление, удаление).
+Данный проект представляет собой мульти-модульную микросервисную систему, реализованную в рамках лабораторных работ по дисциплине архитектурное проектирование.
 
-Модуль `notification-service` представляет собой сервис, управляющий нотификациями. 
-В данный момент никак не связан с другими компонентами системы.
+Система включает несколько сервисов:
 
-Модуль `shared-contracts` содержит в себе контракты, общие для компонентов системы.
+- user-service — управление пользователями (CRUD REST API)
+- notification-service — сервис уведомлений
+- balance-service — управление балансом пользователя
 
----
+В проекте реализованы:
 
-## **Технологии**
-
-| Технология      | Использование |
-|----------------|--------------|
-| **Spring Boot** | Разработка REST API |
-| **Spring Data JPA** | Работа с БД |
-| **PostgreSQL** | Хранение данных |
-| **Flyway** | Миграции БД |
-| **MapStruct** | Маппинг Entity ↔ DTO |
-| **Spring Validation** | Валидация входных данных |
-| **OpenAPI (Swagger UI)** | Документирование API |
+- Microservices
+- REST API
+- Docker Compose
+- CQRS
+- Event Sourcing
+- Monitoring
 
 ---
 
-## **Запуск через Docker Compose**
+## Используемые технологии
 
-**Шаги:**
-
-1. **Склонируйте репозиторий**
-   ```bash
-   git clone https://gitflic.ru/project/constromanov/arhitekturirovanie-lr.git
-   cd arhitekturirovanie-lr
-   ```
-
-2. **Запустите контейнеры**
-   ```bash
-   cd dockercompose
-   docker-compose up -d
-   ```
-
-3. **Запустите нужные сервисы**
-
-Выполните `mvn spring-boot:run` для `user-service` через Intellij:
-
-![img.png](img/springbootrunuapp.png)
-
-Выполните `mvn spring-boot:run` для `notification-service` через Intellij:
-
-![img.png](img/springbootrunnotifapp.png)
-
-Или нажмите на кнопку запуска приложения:
-
-![img.png](img/run.png)
-
-**После запуска user-service API доступно по:** `http://localhost:8080`  
-**Swagger UI:** `http://localhost:8080/swagger-ui.html`  
-**Документация OpenAPI:** `http://localhost:8080/api-docs`  
+- Java 17
+- Spring Boot
+- Spring Data JPA
+- PostgreSQL
+- Redis / KeyDB
+- RabbitMQ
+- Axon Framework
+- Axon Server
+- Prometheus
+- Grafana
+- Swagger
+- Docker
 
 ---
 
-## **Структура проекта**
+## Архитектура проекта
 
-```
-📁 папка, в которой лежит проект
-├── 📁 user-service/              # сервис для работы с пользователями
-│   ├── 📁 src/main/java/com/misis/archapp/user/ # исходный код сервиса
-│   ├── 📁 resources/             # ресурсы, конфиг. файлы
-│   ├── Dockerfile
-│   └── pom.xml                    # файл для менеджмента зависимостей сервиса
-│
-├── 📁 notification-service/       # сервис отправки уведомлений
-│   ├── 📁 src/main/java/com/misis/archapp/notification/  # исходный код сервиса
-│   ├── 📁 resources/              # ресурсы, конфиг. файлы
-│   ├── Dockerfile
-│   └── pom.xml                    # файл для менеджмента зависимостей сервиса
-│
-├── 📁 shared-contract/            # общие контракты (события, DTO)
-│   ├── 📁 src/main/java/com/misis/archapp/contract/
-│   ├── 📁 resources/
-│   ├── pom.xml
-│
-└── pom.xml                        # родительский файл с зависимостями
-```
+- user-service — работа с пользователями
+- notification-service — уведомления
+- balance-service — CQRS + Event Sourcing
+- shared-contract — общие контракты
 
-### Структура модуля User Service
-
-```
-📁 user-service/src/main/java/com/misis/archapp/user
-├── 📁 configuration
-│   └── RedisConfiguration.java          # Конфигурация Redis-клиента
-│
-├── 📁 controller
-│   └── UserRestApiController.java       # REST API для работы с пользователями
-│
-├── 📁 db
-│   ├── User.java                        # JPA-сущность пользователя
-│   └── UserRepository.java              # Репозиторий Spring Data JPA
-│
-├── 📁 dto
-│   ├── UserCreateDTO.java               # DTO для создания пользователя
-│   ├── UserUpdateDTO.java               # DTO для обновления пользователя
-│   ├── UserDTO.java                     # DTO для возврата пользователю
-│   └── 📁 mapper
-│       └── UserMapper.java              # MapStruct-маппер User <-> DTO
-│
-├── 📁 service
-│   ├── UserService.java                 # Бизнес-логика
-│   ├── 📁 cache
-│   │   └── UserCacheService.java        # Отдельный слой кэширования
-│   └── package-info.java
-│
-├── UserServiceApplication.java          # Точка входа
-├── 📁 resources
-│   ├── application.properties           # Конфигурация приложения
-│   └── 📁 db.migration                  # Flyway миграции
-```
-
-### Структура модуля Notification Service
-
-```
-📁 notification-service/src/main/java/com/misis/archapp/notification
-├── 📁 service
-│   ├── NotificationService.java            # Логика отправки уведомлений
-│   └── package-info.java
-└── NotificationServiceApplication.java     # Точка входа
-```
 ---
+
+## Запуск проекта
+
+cd dockercompose
+
+docker compose up -d
+
+---
+
+## Доступные сервисы
+
+User Service Swagger:  
+http://localhost:8080/swagger-ui/index.html
+
+Balance Service Swagger:  
+http://localhost:8081/swagger-ui/index.html
+
+RabbitMQ:  
+http://localhost:15672
+
+Grafana:  
+http://localhost:3000
+
+Prometheus:  
+http://localhost:9090
+
+Axon Server:  
+http://localhost:8024
+
+---
+
+## Реализованный функционал
+
+### User Service
+
+- Создание пользователя
+- Получение пользователя
+- Обновление пользователя
+- Удаление пользователя
+
+### Balance Service
+
+- Создание баланса
+- Пополнение баланса
+- Списание средств
+- Просмотр текущего баланса
+- Просмотр истории операций
+
+---
+
+## CQRS + Event Sourcing
+
+- Command API для записи
+- Query API для чтения
+- Хранение событий в Axon Server
+- Восстановление состояния через события
+
+---
+
+## Автор
+
+Студенческий проект в рамках курсовой работы.
