@@ -6,8 +6,15 @@ import com.misis.archapp.user.dto.UserCreateDTO;
 import com.misis.archapp.user.dto.UserDTO;
 import com.misis.archapp.user.dto.UserUpdateDTO;
 import com.misis.archapp.user.dto.mapper.UserMapper;
+
+import com.misis.archapp.user.service.publisher.UserEventPublisher;
+import com.misis.archapp.contract.dto.UserCreatedEvent;
+
+import io.micrometer.core.instrument.MeterRegistry;
+
 import java.util.List;
 import java.util.UUID;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,18 +24,25 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class UserService {
+
     private static final Logger LOGGER = LoggerFactory.getLogger(UserService.class);
 
     private final UserRepository userRepository;
     private final UserMapper userMapper;
+    private final UserEventPublisher userEventPublisher;
+    private final MeterRegistry meterRegistry;
 
     @Autowired
     public UserService(
         UserRepository userRepository,
-        UserMapper userMapper
+        UserMapper userMapper,
+        UserEventPublisher userEventPublisher,
+        MeterRegistry meterRegistry
     ) {
         this.userRepository = userRepository;
         this.userMapper = userMapper;
+        this.userEventPublisher = userEventPublisher;
+        this.meterRegistry = meterRegistry;
     }
 
     public List<UserDTO> getAllUsers() {
@@ -36,13 +50,24 @@ public class UserService {
     }
 
     public UserDTO getUserById(UUID id) {
-        return userRepository.findById(id).map(userMapper::toDTO)
+        return userRepository.findById(id)
+            .map(userMapper::toDTO)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
     public UserDTO createUser(UserCreateDTO userCreateDTO) {
         User user = userMapper.toEntity(userCreateDTO);
         User savedUser = userRepository.save(user);
+
+        UserCreatedEvent event = new UserCreatedEvent(
+            savedUser.getId(),
+            savedUser.getEmail(),
+            savedUser.getName()
+        );
+
+        userEventPublisher.publishUserEvent(event);
+        meterRegistry.counter("users_new_total").increment();
+
         return userMapper.toDTO(savedUser);
     }
 
@@ -66,5 +91,4 @@ public class UserService {
     public void deleteUser(UUID id) {
         userRepository.deleteById(id);
     }
-
 }

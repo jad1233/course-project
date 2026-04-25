@@ -1,29 +1,117 @@
 services:
-  postgres:
-    image: postgres:13.3
-    container_name: postgres-lab3
+  user-service:
+    build:
+      context: ../user-service
+      dockerfile: Dockerfile
+    container_name: user-service-lab5
     environment:
-      POSTGRES_DB: "apidemo-db"
-      POSTGRES_USER: "postgres"
-      POSTGRES_PASSWORD: "postgres"
-      PGDATA: "/var/lib/postgresql/data/pgdata"
+      SPRING_DATA_REDIS_HOST: user-keydb
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_DATASOURCE_URL: jdbc:postgresql://user-db:5432/apidemo-db
     ports:
-      - "5432:5432"
-    volumes:
-      - .:/var/lib/postgresql/data
-    restart: always
+      - "8080:8080"
+    depends_on:
+      - user-db
+      - user-keydb
+      - rabbitmq
 
-  keydb:
-    image: "eqalpha/keydb:x86_64_v5.3.3"
-    container_name: keydb-lab3
-    command: "keydb-server /etc/keydb/redis.conf --server-threads 2"
-    volumes:
-      #      - "./redis.conf:/etc/keydb/redis.conf"
-      - "data:/data"
+  notification-service:
+    build:
+      context: ../notification-service
+      dockerfile: Dockerfile
+    container_name: notification-service-lab5
+    environment:
+      SPRING_RABBITMQ_HOST: rabbitmq
+    depends_on:
+      - rabbitmq
+
+  balance-service:
+    build:
+      context: ../balance-service
+      dockerfile: Dockerfile
+    container_name: balance-service-lab5
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://balance-db:5432/balance-db
+      SPRING_RABBITMQ_HOST: rabbitmq
+      AXON_AXONSERVER_SERVERS: axonserver:8124
+    ports:
+      - "8081:8080"
+    depends_on:
+      - balance-db
+      - rabbitmq
+      - axonserver
+
+  user-db:
+    image: postgres:13.3
+    container_name: user-db-lab5
+    environment:
+      POSTGRES_DB: apidemo-db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+
+  balance-db:
+    image: postgres:13.3
+    container_name: balance-db-lab5
+    environment:
+      POSTGRES_DB: balance-db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+
+  user-keydb:
+    image: eqalpha/keydb:x86_64_v5.3.3
+    container_name: user-keydb-lab5
     ports:
       - "6379:6379"
-    restart: unless-stopped
 
-volumes:
-  data:
-    driver: local
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq-lab5
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+      - "15692:15692"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+      RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: "-rabbitmq_prometheus true"
+
+  axonserver:
+    image: axoniq/axonserver
+    container_name: axonserver-lab5
+    ports:
+      - "8024:8024"
+      - "8124:8124"
+    environment:
+      AXONIQ_AXONSERVER_DEVMODE_ENABLED: "true"
+
+  prometheus:
+    image: prom/prometheus:v2.44.0
+    container_name: prometheus-lab5
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./alert_rules.yml:/etc/prometheus/alert_rules.yml
+
+  grafana:
+    image: grafana/grafana
+    container_name: grafana-lab5
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+
+  alertmanager:
+    image: prom/alertmanager:v0.24.0
+    container_name: alertmanager-lab5
+    ports:
+      - "9093:9093"
+    volumes:
+      - ./alertmanager.yml:/etc/alertmanager/alertmanager.yml
+
+  mailpit:
+    image: axllent/mailpit
+    container_name: mailpit-lab5
+    ports:
+      - "1025:1025"
+      - "8025:8025"
